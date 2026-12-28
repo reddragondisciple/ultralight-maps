@@ -1,0 +1,11 @@
+[package]
+name = "packctl"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ultralight-pack-core = { path = "../../crates/pack-core" }
+ultralight-track-core = { path = "../../crates/track-core" }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

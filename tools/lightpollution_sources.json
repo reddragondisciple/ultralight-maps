@@ -1,0 +1,126 @@
+{
+  "dataset": "Annual VIIRS Nighttime Lights (VNL V2.1, average_masked), 15 arcsec, Zenodo record 17294744 (T. Hengl, 2025)",
+  "record_id": 17294744,
+  "concept_doi": "10.5281/zenodo.7750174",
+  "license": "CC-BY-4.0",
+  "attribution": "This product was made utilizing Annual VIIRS Nighttime Lights (VNL V2.1, average_masked) data produced by the Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines (CC-BY-4.0). Исходные COG-файлы: T. Hengl (2025), Zenodo record 17294744, CC-BY-4.0 (переупаковка VNL V2.1 в int16, scale 10).",
+  "url_template": "https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_{year}0101_{year}1231_go_epsg4326_v20250904.tif/content",
+  "file_template": "nightlights.average_viirs.v21_m_500m_s_{year}0101_{year}1231_go_epsg4326_v20250904.tif",
+  "source_scale": 0.1,
+  "extrapolated_years": [
+    "2000",
+    "2001",
+    "2002",
+    "2003",
+    "2004",
+    "2005",
+    "2006",
+    "2007",
+    "2008",
+    "2009",
+    "2010",
+    "2011"
+  ],
+  "years": {
+    "2000": {
+      "md5": "edb006930f73909f241697ec9d0c0ba8",
+      "size": 62452941
+    },
+    "2001": {
+      "md5": "23e5336ee7837006f4119fa2819e2a7e",
+      "size": 62777980
+    },
+    "2002": {
+      "md5": "fd90b3d7d034158232b2144446885f84",
+      "size": 63089030
+    },
+    "2003": {
+      "md5": "27e5afc61fb207e7558056f6db9b1fce",
+      "size": 63384633
+    },
+    "2004": {
+      "md5": "3034613fc2e442a9da6979b4621882ee",
+      "size": 63700196
+    },
+    "2005": {
+      "md5": "db7061ea50fc693ade4299975285aae5",
+      "size": 64067426
+    },
+    "2006": {
+      "md5": "77e80b799ebe8bcdac3059ed5f6f2652",
+      "size": 64452043
+    },
+    "2007": {
+      "md5": "6f727b1b90fb72ac7ddb8bce58b21b64",
+      "size": 64893669
+    },
+    "2008": {
+      "md5": "de9dd057c3ba8edba40df9f6b300c2c4",
+      "size": 65432530
+    },
+    "2009": {
+      "md5": "ae0cfa0680869cafdcc2dc9bd8436982",
+      "size": 65921915
+    },
+    "2010": {
+      "md5": "b748cdfbc1f20eabac54b1045db3c745",
+      "size": 66215427
+    },
+    "2011": {
+      "md5": "309fe3c1c42be8534d96c58094e8b676",
+      "size": 66467295
+    },
+    "2012": {
+      "md5": "4b91b5c63cd6ad15792ea3109b9f2f1e",
+      "size": 66004209
+    },
+    "2013": {
+      "md5": "b60fb30a5039aff28e943179ec797f3f",
+      "size": 69355797
+    },
+    "2014": {
+      "md5": "c9505d985dbfef015e4f23f3d0172f32",
+      "size": 68076008
+    },
+    "2015": {
+      "md5": "2dbb7b5930a218778636bea0eeb9afb1",
+      "size": 67422293
+    },
+    "2016": {
+      "md5": "a75f58ecdffb7c62e6af2a0464139551",
+      "size": 67142087
+    },
+    "2017": {
+      "md5": "380fcdc877f0213f023ee41372ff7894",
+      "size": 75369463
+    },
+    "2018": {
+      "md5": "b1818a74dd2bc41e7253a5df76533a9c",
+      "size": 76305045
+    },
+    "2019": {
+      "md5": "88933a6aa669fa863a998b92f9d25c92",
+      "size": 76453018
+    },
+    "2020": {
+      "md5": "2e2756b276a293dc4c2932c9ccb1f7e4",
+      "size": 79245522
+    },
+    "2021": {
+      "md5": "f200a2292de85badfbadb557621cdd6b",
+      "size": 83892922
+    },
+    "2022": {
+      "md5": "d0952d107adfd943478f1635a2eb987e",
+      "size": 59051868
+    },
+    "2023": {
+      "md5": "7108c72e049e2e718213816e3dad3ed2",
+      "size": 62086259
+    },
+    "2024": {
+      "md5": "0b976892d40c2d0d99177c727289eaf2",
+      "size": 63713625
+    }
+  }
+}

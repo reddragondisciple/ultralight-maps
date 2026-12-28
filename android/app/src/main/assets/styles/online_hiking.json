@@ -1,0 +1,211 @@
+{
+ "version": 8,
+ "name": "Ultralight Hiking Online (CyclOSM)",
+ "glyphs": "__GLYPHS_URL__",
+ "sprite": "__SPRITE_URL__",
+ "sources": {
+  "protomaps": {
+   "type": "vector",
+   "url": "__PACK_URL__",
+   "attribution": "© OpenStreetMap contributors (ODbL)"
+  },
+  "lightpollution_global": {
+   "type": "raster",
+   "tiles": [
+    "asset://lightpollution/global/tiles/{z}/{x}/{y}.png"
+   ],
+   "tileSize": 256,
+   "minzoom": 0,
+   "maxzoom": 5,
+   "attribution": "Засветка: VIIRS VNL © EOG, Colorado School of Mines (CC-BY 4.0); глобальный слой 0,05°"
+  },
+  "lightpollution": {
+   "type": "raster",
+   "tiles": [
+    "asset://lightpollution/caucasus/tiles/{z}/{x}/{y}.png"
+   ],
+   "tileSize": 256,
+   "minzoom": 8,
+   "maxzoom": 10,
+   "attribution": "Засветка: VIIRS VNL © EOG, Colorado School of Mines (CC-BY 4.0); слой Кавказ 0,005°"
+  },
+  "dem": {
+   "type": "raster-dem",
+   "tiles": [
+    "__DEM_URL__"
+   ],
+   "tileSize": 256,
+   "minzoom": 9,
+   "maxzoom": 12,
+   "encoding": "terrarium"
+  },
+  "cyclosm": {
+   "type": "raster",
+   "tiles": [
+    "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png"
+   ],
+   "tileSize": 256,
+   "minzoom": 0,
+   "maxzoom": 19,
+   "attribution": "© OpenStreetMap contributors · CyclOSM (cyclosm.org)"
+  }
+ },
+ "layers": [
+  {
+   "id": "background",
+   "type": "background",
+   "paint": {
+    "background-color": "#E9ECE2"
+   }
+  },
+  {
+   "id": "online_basemap",
+   "type": "raster",
+   "source": "cyclosm",
+   "paint": {
+    "raster-opacity": 1,
+    "raster-fade-duration": 120
+   }
+  },
+  {
+   "id": "hillshade",
+   "type": "hillshade",
+   "source": "dem",
+   "paint": {
+    "hillshade-exaggeration": 0.4,
+    "hillshade-shadow-color": "#4a4238",
+    "hillshade-highlight-color": "#ffffff",
+    "hillshade-accent-color": "#3a342c"
+   }
+  },
+  {
+   "id": "light_pollution_global",
+   "type": "raster",
+   "source": "lightpollution_global",
+   "minzoom": 0,
+   "paint": {
+    "raster-opacity": 0.3,
+    "raster-fade-duration": 0
+   }
+  },
+  {
+   "id": "light_pollution",
+   "type": "raster",
+   "source": "lightpollution",
+   "minzoom": 8,
+   "paint": {
+    "raster-opacity": 0.2,
+    "raster-fade-duration": 0
+   }
+  },
+  {
+   "id": "hiking_paths",
+   "type": "line",
+   "source": "protomaps",
+   "source-layer": "roads",
+   "minzoom": 11,
+   "filter": [
+    "all",
+    [
+     "!has",
+     "is_tunnel"
+    ],
+    [
+     "!has",
+     "is_bridge"
+    ],
+    [
+     "==",
+     "kind",
+     "path"
+    ]
+   ],
+   "paint": {
+    "line-color": "#9a3412",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.8,
+     14,
+     1.7,
+     16,
+     2.6
+    ],
+    "line-dasharray": [
+     1.8,
+     1.1
+    ],
+    "line-opacity": 0.9
+   }
+  },
+  {
+   "id": "hiking_pois",
+   "type": "symbol",
+   "source": "protomaps",
+   "source-layer": "pois",
+   "minzoom": 11,
+   "filter": [
+    "in",
+    "kind",
+    "peak",
+    "saddle",
+    "alpine_hut",
+    "wilderness_hut",
+    "shelter",
+    "viewpoint",
+    "campsite",
+    "spring",
+    "drinking_water"
+   ],
+   "layout": {
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name:ru"
+     ],
+     [
+      "get",
+      "name"
+     ]
+    ],
+    "text-font": [
+     "NotoSansMedium"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     10,
+     15,
+     13,
+     17,
+     15
+    ],
+    "text-max-width": 9,
+    "text-anchor": "top",
+    "text-offset": [
+     0,
+     0.4
+    ],
+    "text-padding": 2
+   },
+   "paint": {
+    "text-color": "#4a2f14",
+    "text-halo-color": "rgba(255,255,255,0.85)",
+    "text-halo-width": 1.2
+   }
+  }
+ ]
+}

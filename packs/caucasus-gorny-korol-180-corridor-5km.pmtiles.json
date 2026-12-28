@@ -1,0 +1,18 @@
+{
+  "source_url": "https://data.source.coop/protomaps/openstreetmap/v4.pmtiles",
+  "source_name": "Protomaps Basemap",
+  "source_version": "4.14.3",
+  "gpx": "Горный король 180.gpx",
+  "track_name": "Горный король 180",
+  "buffer_km": 5.0,
+  "min_zoom": 0,
+  "max_zoom": 15,
+  "requested_tiles": 1963,
+  "missing_tiles": 0,
+  "packed_tiles": 1963,
+  "output_bytes": 6588692,
+  "output_sha256": "1b970657b7bc7008e4e7dbc57cd6e99f30b5ff386d0ca55b3b52b59628efb905",
+  "http_requests": 2183,
+  "http_bytes": 7604192,
+  "chunk_size": 16384
+}

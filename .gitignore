@@ -1,0 +1,18 @@
+# Rust
+rust/target/
+
+# Android
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/tools/node_modules/
+*.apk
+
+# Spikes
+spikes/m0/out/
+spikes/m0/dem/
+__pycache__/
+*.tmp
+.DS_Store

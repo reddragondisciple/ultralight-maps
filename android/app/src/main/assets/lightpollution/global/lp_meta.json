@@ -1,0 +1,155 @@
+{
+  "format": 2,
+  "id": "global",
+  "title": "Мир",
+  "kind": "global",
+  "year": 2024,
+  "years": [
+    2022,
+    2023,
+    2024
+  ],
+  "aggregation": "median",
+  "source": "Annual VIIRS Nighttime Lights (VNL V2.1, average_masked), 15 arcsec, Zenodo record 17294744 (T. Hengl, 2025)",
+  "license": "CC-BY-4.0",
+  "attribution": "This product was made utilizing Annual VIIRS Nighttime Lights (VNL V2.1, average_masked) data produced by the Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines (CC-BY-4.0). Исходные COG-файлы: T. Hengl (2025), Zenodo record 17294744, CC-BY-4.0 (переупаковка VNL V2.1 в int16, scale 10).",
+  "source_files": [
+    {
+      "year": 2022,
+      "md5": "d0952d107adfd943478f1635a2eb987e",
+      "size": 59051868,
+      "origin": "https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20220101_20221231_go_epsg4326_v20250904.tif/content"
+    },
+    {
+      "year": 2023,
+      "md5": "7108c72e049e2e718213816e3dad3ed2",
+      "size": 62086259,
+      "origin": "https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20230101_20231231_go_epsg4326_v20250904.tif/content"
+    },
+    {
+      "year": 2024,
+      "md5": "0b976892d40c2d0d99177c727289eaf2",
+      "size": 63713625,
+      "origin": "https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif/content"
+    }
+  ],
+  "source_scale": 0.1,
+  "min_lon": -180.0,
+  "max_lon": 180.0,
+  "min_lat": -60.0,
+  "max_lat": 84.0,
+  "step_deg": 0.05,
+  "width": 7200,
+  "height": 2880,
+  "glow_scale": 1000.0,
+  "radiance_scale": 20.0,
+  "glow_thresholds": [
+    0.0001525,
+    0.00144094,
+    0.00308039,
+    0.00611118,
+    0.01220822,
+    0.02475364,
+    0.048997,
+    0.09739747,
+    0.19418501,
+    0.38693831,
+    0.7695944,
+    1.53228262,
+    3.05005806,
+    6.07274548
+  ],
+  "calibration": {
+    "a": 0.048997,
+    "b": 1.253447,
+    "relation": "glow = a * LPI^b",
+    "validation": "медиана 2022–2024, глобальная сетка 0.05°: 67.1% точных совпадений зоны, 100% в пределах ±1 (3851 точка трека, сравнение с Light Pollution Atlas 2025)"
+  },
+  "zone_labels": [
+    "0",
+    "1a",
+    "1b",
+    "2a",
+    "2b",
+    "3a",
+    "3b",
+    "4a",
+    "4b",
+    "5a",
+    "5b",
+    "6a",
+    "6b",
+    "7a",
+    "7b"
+  ],
+  "zone_lpi": [
+    "< 0.01",
+    "0.01–0.06",
+    "0.06–0.11",
+    "0.11–0.19",
+    "0.19–0.33",
+    "0.33–0.58",
+    "0.58–1.00",
+    "1.00–1.73",
+    "1.73–3.00",
+    "3.00–5.20",
+    "5.20–9.00",
+    "9.00–15.59",
+    "15.59–27.00",
+    "27.00–46.77",
+    "> 46.77"
+  ],
+  "zone_mag": [
+    "≥ 22.00",
+    "21.93–21.99",
+    "21.89–21.93",
+    "21.81–21.89",
+    "21.69–21.81",
+    "21.51–21.69",
+    "21.25–21.51",
+    "20.91–21.25",
+    "20.49–20.91",
+    "20.02–20.49",
+    "19.50–20.02",
+    "18.95–19.50",
+    "18.38–18.95",
+    "17.80–18.38",
+    "< 17.80"
+  ],
+  "zone_colors": [
+    "#000000",
+    "#222222",
+    "#424242",
+    "#142F72",
+    "#2154D8",
+    "#0F5714",
+    "#1FA12A",
+    "#6E641E",
+    "#B8A625",
+    "#BF641E",
+    "#FD9650",
+    "#FB5A49",
+    "#FB998A",
+    "#A0A0A0",
+    "#F2F2F2"
+  ],
+  "kernel": {
+    "r0_km": 4.0,
+    "radius_km": 120.0,
+    "exponent": -1.5,
+    "normalized": true
+  },
+  "tiles": {
+    "minzoom": 0,
+    "maxzoom": 5
+  },
+  "processing": {
+    "tool": "tools/build_lightpollution.py",
+    "format_version": 2
+  },
+  "projection": {
+    "convolution": "EPSG:3857",
+    "pixel_m": 4891.97,
+    "size": 8192
+  }
+}

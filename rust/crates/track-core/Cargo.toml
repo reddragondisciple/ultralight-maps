@@ -1,0 +1,8 @@
+[package]
+name = "ultralight-track-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+gpx = "0.10"
+serde = { version = "1", features = ["derive"] }

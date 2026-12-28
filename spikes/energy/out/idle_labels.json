@@ -1,0 +1,33 @@
+{
+  "mode": "idle",
+  "seconds": 20.0,
+  "device": {
+    "model": "CPH2581",
+    "android": "16",
+    "battery_level": 15,
+    "battery_status": 2,
+    "usb_powered": "true",
+    "ac_powered": "false",
+    "battery_saver": "true"
+  },
+  "pid": "21799",
+  "layer": "40c5c11 SurfaceView[dev.ultralightmaps.app/dev.ultralightmaps.app.MainActivity](BLAST)#86910",
+  "frames": {
+    "new_frames": 0,
+    "new_frames_fps_lower_bound": 0.0,
+    "buffer_fps": 53.95,
+    "buffer_span_s": 0.945,
+    "median_interval_ms": 16.58,
+    "layer_buffer_rows": 52,
+    "last_ts_before": 569364043874156,
+    "last_ts_after": 569364043874156
+  },
+  "cpu": {
+    "ticks_user": 0,
+    "ticks_sys": 0,
+    "pct_of_one_core": 0.0,
+    "user_pct_of_one_core": 0.0,
+    "sys_pct_of_one_core": 0.0,
+    "threads": []
+  }
+}

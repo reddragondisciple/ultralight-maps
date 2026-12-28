@@ -1,0 +1,76 @@
+{
+  "mode": "active",
+  "seconds": 10.02,
+  "device": {
+    "model": "CPH2581",
+    "android": "16",
+    "battery_level": 15,
+    "battery_status": 2,
+    "usb_powered": "true",
+    "ac_powered": "false",
+    "battery_saver": "true"
+  },
+  "pid": "21799",
+  "layer": "40c5c11 SurfaceView[dev.ultralightmaps.app/dev.ultralightmaps.app.MainActivity](BLAST)#86910",
+  "frames": {
+    "new_frames": 127,
+    "new_frames_fps_lower_bound": 12.68,
+    "buffer_fps": 59.37,
+    "buffer_span_s": 2.122,
+    "median_interval_ms": 16.58,
+    "layer_buffer_rows": 127,
+    "last_ts_before": 569444507126521,
+    "last_ts_after": 569455766841100
+  },
+  "cpu": {
+    "ticks_user": 320,
+    "ticks_sys": 151,
+    "pct_of_one_core": 47.01,
+    "user_pct_of_one_core": 31.94,
+    "sys_pct_of_one_core": 15.07,
+    "threads": [
+      {
+        "comm": "RenderThread 78",
+        "tid": "23060",
+        "ticks": 209,
+        "cpu_pct": 20.9
+      },
+      {
+        "comm": "ralightmaps.app",
+        "tid": "21799",
+        "ticks": 184,
+        "cpu_pct": 18.4
+      },
+      {
+        "comm": "binder:21799_4",
+        "tid": "23071",
+        "ticks": 45,
+        "cpu_pct": 4.5
+      },
+      {
+        "comm": "binder:21799_2",
+        "tid": "22961",
+        "ticks": 9,
+        "cpu_pct": 0.9
+      },
+      {
+        "comm": "Jit thread pool",
+        "tid": "22955",
+        "ticks": 8,
+        "cpu_pct": 0.8
+      },
+      {
+        "comm": "RenderThread",
+        "tid": "23020",
+        "ticks": 5,
+        "cpu_pct": 0.5
+      },
+      {
+        "comm": "binder:21799_2",
+        "tid": "23072",
+        "ticks": 5,
+        "cpu_pct": 0.5
+      }
+    ]
+  }
+}

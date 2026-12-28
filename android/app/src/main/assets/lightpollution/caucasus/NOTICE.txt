@@ -1,0 +1,9 @@
+Слой засветки Ultralight Maps: Кавказ (caucasus), формат 2.
+Данные: Annual VIIRS Nighttime Lights (VNL V2.1, average_masked), 15 arcsec, Zenodo record 17294744 (T. Hengl, 2025).
+Годы: 2022, 2023, 2024; агрегация: median.
+Лицензия: CC-BY-4.0. This product was made utilizing Annual VIIRS Nighttime Lights (VNL V2.1, average_masked) data produced by the Earth Observation Group, Payne Institute for Public Policy, Colorado School of Mines (CC-BY-4.0). Исходные COG-файлы: T. Hengl (2025), Zenodo record 17294744, CC-BY-4.0 (переупаковка VNL V2.1 в int16, scale 10).
+Изменения (Ultralight Maps, tools/build_lightpollution.py): агрегация по годам, индекс рассеянного свечения (свёртка с ядром K(r) ∝ (r²+r0²)^(-3/2)), классификация зон 0…7b, перепроецирование и нарезка тайлов, сетки для оценки в точке.
+Атрибуция в приложении: «VIIRS VNL © EOG, Colorado School of Mines (CC-BY 4.0)».
+  источник 2022: md5=d0952d107adfd943478f1635a2eb987e (59051868 Б)
+  источник 2023: md5=7108c72e049e2e718213816e3dad3ed2 (62086259 Б)
+  источник 2024: md5=0b976892d40c2d0d99177c727289eaf2 (63713625 Б)

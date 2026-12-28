@@ -1,0 +1,11 @@
+{
+  "name": "ultralight-map-style-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen-style": "node gen_basemap_style.mjs"
+  },
+  "dependencies": {
+    "@protomaps/basemaps": "^5.7.2"
+  }
+}

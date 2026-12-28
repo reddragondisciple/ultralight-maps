@@ -1,0 +1,6 @@
+[package]
+name = "ultralight-astro-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
