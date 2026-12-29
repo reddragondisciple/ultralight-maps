@@ -52,8 +52,10 @@ export PATH="$HOME/.local/bin:$PATH"
 VERSION=0.2.0
 git tag -a "v$VERSION" -m "Ultralight Maps v$VERSION"
 git push origin "v$VERSION"
-gh release create "v$VERSION" \
-  android/app/build/outputs/apk/release/app-release.apk#ultralight-maps-$VERSION.apk \
+# Имя ассета на GitHub берётся из имени файла (path#label меняет только label),
+# поэтому копируем APK под нужным именем.
+cp android/app/build/outputs/apk/release/app-release.apk "/tmp/ultralight-maps-$VERSION.apk"
+gh release create "v$VERSION" "/tmp/ultralight-maps-$VERSION.apk" \
   --title "v$VERSION — Ultralight Maps" \
   --notes-file release-notes.md
 ```
