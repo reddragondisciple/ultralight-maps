@@ -235,8 +235,6 @@ fun PhotoPanel(
     viewpointOverride: PhotoViewpoint?,
     onTimeChange: (Double) -> Unit,
     onClose: () -> Unit,
-    nightMode: Boolean,
-    onNightModeChange: (Boolean) -> Unit,
     collapsed: Boolean,
     onCollapsedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -507,12 +505,6 @@ fun PhotoPanel(
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                 ) {
                     Text(if (collapsed) "▴" else "▾")
-                }
-                TextButton(
-                    onClick = { onNightModeChange(!nightMode) },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                ) {
-                    Text(if (nightMode) "День" else "Ночь")
                 }
                 TextButton(
                     onClick = onClose,

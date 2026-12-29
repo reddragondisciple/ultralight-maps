@@ -33,7 +33,7 @@ import kotlin.math.abs
  * (GeomagneticField для текущей позиции). Обновления сглаживаются и выдаются в UI
  * не чаще ~10 Гц и при изменении от 2°, чтобы не дёргать карту и рекомпозицию.
  */
-private class CompassTracker(private val onAzimuth: (Float) -> Unit) : SensorEventListener {
+internal class CompassTracker(private val onAzimuth: (Float) -> Unit) : SensorEventListener {
     private val rotationMatrix = FloatArray(9)
     private val orientation = FloatArray(3)
     private val gravity = FloatArray(3)
