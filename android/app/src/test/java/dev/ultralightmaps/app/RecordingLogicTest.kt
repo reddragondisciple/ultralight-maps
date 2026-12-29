@@ -154,4 +154,53 @@ class RecordingLogicTest {
             "<trk><name>Горный король 180</name><trkseg><trkpt lat=\"1\" lon=\"2\"/></trkseg></trk></gpx>"
         assertEquals("Горный король 180", parseGpxSummary(withWpt, "fallback").name)
     }
+
+    @Test
+    fun formatGpxSegmentsKeepsPauseGaps() {
+        val first = listOf(
+            RecordedPoint(43.600000, 40.500000, 100.0, 0L),
+            RecordedPoint(43.600100, 40.500100, 101.0, 2_000L),
+        )
+        val second = listOf(
+            RecordedPoint(43.601000, 40.501000, 110.0, 600_000L),
+        )
+        val gpx = formatGpxSegments("Пауза", listOf(first, emptyList(), second))
+        assertEquals(2, Regex("<trkseg>").findAll(gpx).count())
+        assertEquals(3, Regex("<trkpt").findAll(gpx).count())
+        assertEquals(2, parseGpxSegments(gpx).size)
+        assertEquals(2, parseGpxSegments(gpx)[0].size)
+        assertEquals(1, parseGpxSegments(gpx)[1].size)
+        val summary = parseGpxSummary(gpx, "fallback")
+        assertEquals("Пауза", summary.name)
+        assertEquals(3, summary.pointCount)
+        // без пауз — один сегмент, как раньше
+        assertTrue(Regex("<trkseg>").findAll(formatGpx("Один", first)).count() == 1)
+    }
+
+    @Test
+    fun parseGpxSegmentsFallbackAndProfileSampling() {
+        val noSeg = "<gpx><trk><trkpt lat=\"1\" lon=\"2\"><ele>10</ele></trkpt>" +
+            "<trkpt lon=\"3\" lat=\"4\"><ele>30</ele></trkpt></trk></gpx>"
+        val segs = parseGpxSegments(noSeg)
+        assertEquals(1, segs.size)
+        assertEquals(GeoPoint(1.0, 2.0), segs[0][0])
+        assertEquals(GeoPoint(4.0, 3.0), segs[0][1])
+        val profile = parseGpxElevationProfile(noSeg)
+        assertEquals(listOf(10.0, 30.0), profile)
+        val many = (0 until 20).joinToString("") { "<trkpt lat=\"0\" lon=\"0\"><ele>$it</ele></trkpt>" }
+        val sampled = parseGpxElevationProfile(many, maxSamples = 3)
+        assertEquals(listOf(0.0, 9.0, 19.0), sampled)
+        val json = lineSegmentsGeoJson(listOf(listOf(GeoPoint(1.0, 2.0), GeoPoint(3.0, 4.0)), listOf(GeoPoint(5.0, 6.0))))
+        assertEquals(1, Regex("\"Feature\"").findAll(json).count())
+        assertTrue(json.contains("[4.000000,3.000000]"))
+    }
+
+    @Test
+    fun fmtDistanceFormatsMetersAndKilometers() {
+        assertEquals("0 м", fmtDistance(0.0))
+        assertEquals("26 м", fmtDistance(26.0))
+        assertEquals("999 м", fmtDistance(999.4))
+        assertEquals("1.0 км", fmtDistance(1000.0))
+        assertEquals("1.5 км", fmtDistance(1500.0))
+    }
 }

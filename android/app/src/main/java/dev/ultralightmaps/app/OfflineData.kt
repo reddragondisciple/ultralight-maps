@@ -45,6 +45,8 @@ data class OfflineMapData(
     val bounds: TrackBounds,
     val trackName: String,
     val trackCoordinates: List<TrackCoordinate>,
+    /** Сегменты активного трека (<trkseg>): паузы записей не соединяются линией. */
+    val trackSegments: List<List<GeoPoint>>,
     val trackHash: String,
     val activeTrackId: String,
     val isImportedTrack: Boolean,
@@ -217,7 +219,8 @@ object OfflineDataLoader {
         val activeTrackId = TrackLibrary.activeTrackId(context)
         val isImportedTrack = activeTrackId != TrackLibrary.BUILTIN_ID
         val gpxBytes = TrackLibrary.activeGpxBytes(context).first
-        val gpx = importGpx(gpxBytes.toString(Charsets.UTF_8))
+        val gpxText = gpxBytes.toString(Charsets.UTF_8)
+        val gpx = importGpx(gpxText)
         val flat = gpx.pointsLatLon
         require(flat.size >= 2) { "В GPX нет точек трека" }
         val coordinates = ArrayList<TrackCoordinate>(flat.size / 2)
@@ -225,6 +228,12 @@ object OfflineDataLoader {
         while (i + 1 < flat.size) {
             coordinates.add(TrackCoordinate(lat = flat[i], lon = flat[i + 1]))
             i += 2
+        }
+        val parsedSegments = parseGpxSegments(gpxText)
+        val trackSegments = if (parsedSegments.isNotEmpty() && parsedSegments.sumOf { it.size } == coordinates.size) {
+            parsedSegments
+        } else {
+            listOf(coordinates.map { GeoPoint(it.lat, it.lon) })
         }
         val bounds = TrackBounds(
             minLat = gpx.minLat,
@@ -275,10 +284,11 @@ object OfflineDataLoader {
             styleJson = styleJson,
             styleJsonDark = styleJsonDark,
             styleJsonOnline = styleJsonOnline,
-            trackGeoJson = buildGeoJson(coordinates),
+            trackGeoJson = buildGeoJson(trackSegments),
             bounds = bounds,
-            trackName = gpx.trackName ?: "Трек",
+            trackName = TrackNameStore.get(context, activeTrackId) ?: gpx.trackName ?: "Трек",
             trackCoordinates = coordinates,
+            trackSegments = trackSegments,
             trackHash = trackHash,
             activeTrackId = activeTrackId,
             isImportedTrack = isImportedTrack,
@@ -293,18 +303,8 @@ object OfflineDataLoader {
     private fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private fun buildGeoJson(points: List<TrackCoordinate>): String {
-        val sb = StringBuilder(points.size * 24 + 128)
-        sb.append("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[""")
-        points.forEachIndexed { index, p ->
-            if (index > 0) sb.append(',')
-            sb.append('[').append(round6(p.lon)).append(',').append(round6(p.lat)).append(']')
-        }
-        sb.append("]}}]}")
-        return sb.toString()
-    }
-
-    private fun round6(value: Double): String = String.format(Locale.US, "%.6f", value)
+    private fun buildGeoJson(segments: List<List<GeoPoint>>): String =
+        lineSegmentsGeoJson(segments)
 
     /** Копирует встроенные DEM-тайлы (z9–12 для коридора тестового трека) в filesDir/dem. */
     private fun ensureBundledDemInstalled(context: Context) {

@@ -21,6 +21,20 @@ data class TrackItem(
     val sizeBytes: Long,
     val isActive: Boolean,
     val file: File?,
+    val lengthM: Double = 0.0,
+    val elevationGainM: Double = 0.0,
+    val eleMinM: Double? = null,
+    val eleMaxM: Double? = null,
+    /** Высоты из `<ele>` GPX, прореженные для мини-профиля в списке. */
+    val profile: List<Double> = emptyList(),
+    /** SHA-256 содержимого GPX (для связи с офлайн-паком). */
+    val sha256: String? = null,
+    /** Компактное место записи: «Рязань» / «Рязань — Тула» (для записей — из места старта/финиша). */
+    val place: String? = null,
+    /** Полное место записи с регионами/страной (из <desc> GPX или метаданных записи). */
+    val placeFull: String? = null,
+    /** Трек построен тапами по карте (отдельная закладка библиотеки). */
+    val isDrawn: Boolean = false,
 )
 
 /**
@@ -39,6 +53,21 @@ object TrackLibrary {
     private const val BUILTIN_NAME = "Горный король 180"
     private const val BUILTIN_EXPORT_NAME = "gorny-korol-180.gpx"
     private const val LEGACY_IMPORTED_NAME = "current.gpx"
+
+    private data class TrackMetrics(
+        val name: String,
+        val pointCount: Int,
+        val startedAtMs: Long?,
+        val lengthM: Double,
+        val elevationGainM: Double,
+        val eleMinM: Double?,
+        val eleMaxM: Double?,
+        val profile: List<Double>,
+        val description: String?,
+        val gpxType: String?,
+    )
+
+    private val metricsCache = HashMap<String, TrackMetrics>()
 
     fun importedDir(context: Context): File = File(context.filesDir, "tracks/imported")
 
@@ -107,8 +136,7 @@ object TrackLibrary {
         importGpx(text) // бросит исключение, если GPX некорректен
         val dir = importedDir(context).apply { mkdirs() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it) }.take(6)
+        val hash = sha256Hex(bytes).take(6)
         var file = File(dir, "import-$stamp-$hash.gpx")
         var n = 2
         while (file.exists()) {
@@ -130,23 +158,57 @@ object TrackLibrary {
         val now = System.currentTimeMillis()
         val name = "Свой трек " + SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(now))
         val rec = points.mapIndexed { i, p -> RecordedPoint(p.lat, p.lon, null, now + i * 1000L) }
-        val bytes = formatGpx(name, rec).toByteArray(Charsets.UTF_8)
+        val gpx = setGpxTrackType(formatGpx(name, rec), GPX_TRACK_TYPE_DRAWN)
+        val bytes = gpx.toByteArray(Charsets.UTF_8)
         return importGpx(context, bytes)
     }
 
+    private fun cachedMetrics(key: String, text: String, fallbackName: String): TrackMetrics =
+        synchronized(metricsCache) {
+            metricsCache[key]?.let { return it }
+            val summary = parseGpxSummary(text, fallbackName)
+            val imported = runCatching { importGpx(text) }.getOrNull()
+            val metrics = TrackMetrics(
+                name = summary.name,
+                pointCount = summary.pointCount,
+                startedAtMs = summary.startedAtMs,
+                lengthM = imported?.lengthM ?: 0.0,
+                elevationGainM = imported?.elevationGainSmoothedM ?: 0.0,
+                eleMinM = imported?.eleMinM,
+                eleMaxM = imported?.eleMaxM,
+                profile = parseGpxElevationProfile(text),
+                description = parseGpxTrackDescription(text),
+                gpxType = parseGpxTrackType(text),
+            )
+            if (metricsCache.size > 200) metricsCache.clear()
+            metricsCache[key] = metrics
+            metrics
+        }
+
     private fun itemForFile(file: File, kind: String, activeId: String): TrackItem {
-        val text = runCatching { file.readText() }.getOrDefault("")
-        val summary = parseGpxSummary(text, file.nameWithoutExtension)
+        val bytes = runCatching { file.readBytes() }.getOrDefault(ByteArray(0))
+        val text = bytes.toString(Charsets.UTF_8)
+        val key = "${file.absolutePath}:${file.lastModified()}:${file.length()}"
+        val metrics = cachedMetrics(key, text, file.nameWithoutExtension)
         val id = "$kind:${file.name}"
         return TrackItem(
             id = id,
-            name = summary.name,
+            name = metrics.name,
             kind = kind,
-            pointCount = summary.pointCount,
-            startedAtMs = summary.startedAtMs ?: file.lastModified(),
+            pointCount = metrics.pointCount,
+            startedAtMs = metrics.startedAtMs ?: file.lastModified(),
             sizeBytes = file.length(),
             isActive = id == activeId,
             file = file,
+            lengthM = metrics.lengthM,
+            elevationGainM = metrics.elevationGainM,
+            eleMinM = metrics.eleMinM,
+            eleMaxM = metrics.eleMaxM,
+            profile = metrics.profile,
+            sha256 = if (bytes.isNotEmpty()) sha256Hex(bytes) else null,
+            place = metrics.description,
+            placeFull = metrics.description,
+            isDrawn = kind == KIND_IMPORTED && isDrawnTrack(metrics.name, metrics.gpxType),
         )
     }
 
@@ -154,20 +216,27 @@ object TrackLibrary {
     fun listTracks(context: Context): List<TrackItem> {
         val activeId = activeTrackId(context)
         val result = ArrayList<TrackItem>()
-        val builtinText = runCatching {
-            context.assets.open(BUILTIN_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        }.getOrDefault("")
-        val builtinSummary = parseGpxSummary(builtinText, BUILTIN_NAME)
+        val builtinBytes = runCatching { builtinBytes(context) }.getOrDefault(ByteArray(0))
+        val builtinText = builtinBytes.toString(Charsets.UTF_8)
+        val builtinMetrics = cachedMetrics("asset:$BUILTIN_ASSET", builtinText, BUILTIN_NAME)
         result.add(
             TrackItem(
                 id = BUILTIN_ID,
-                name = builtinSummary.name,
+                name = builtinMetrics.name,
                 kind = KIND_BUILTIN,
-                pointCount = builtinSummary.pointCount,
-                startedAtMs = builtinSummary.startedAtMs,
+                pointCount = builtinMetrics.pointCount,
+                startedAtMs = builtinMetrics.startedAtMs,
                 sizeBytes = builtinText.toByteArray(Charsets.UTF_8).size.toLong(),
                 isActive = activeId == BUILTIN_ID,
                 file = null,
+                lengthM = builtinMetrics.lengthM,
+                elevationGainM = builtinMetrics.elevationGainM,
+                eleMinM = builtinMetrics.eleMinM,
+                eleMaxM = builtinMetrics.eleMaxM,
+                profile = builtinMetrics.profile,
+                sha256 = if (builtinBytes.isNotEmpty()) sha256Hex(builtinBytes) else null,
+                place = builtinMetrics.description,
+                placeFull = builtinMetrics.description,
             )
         )
         val imported = importedDir(context).listFiles { f -> f.isFile && f.name.endsWith(".gpx", true) }
@@ -175,25 +244,50 @@ object TrackLibrary {
             ?.sortedWith(compareByDescending<TrackItem> { it.startedAtMs ?: 0L }.thenBy { it.name })
             .orEmpty()
         result.addAll(imported)
+        val places = PlaceDirectory.recordingPlacesSnapshot(context)
         val recordings = RecordingStore.listRecordings(context).map { rec ->
             val id = "$KIND_RECORDING:${rec.file.name}"
-            TrackItem(
-                id = id,
-                name = rec.name,
-                kind = KIND_RECORDING,
-                pointCount = rec.pointCount,
-                startedAtMs = rec.startedAtMs,
-                sizeBytes = rec.sizeBytes,
-                isActive = id == activeId,
-                file = rec.file,
+            val item = itemForFile(rec.file, KIND_RECORDING, activeId)
+            val savedPlace = places[rec.file.name]
+            item.copy(
+                name = rec.name.ifEmpty { item.name },
+                pointCount = item.pointCount,
+                startedAtMs = rec.startedAtMs ?: item.startedAtMs,
+                place = savedPlace?.display ?: item.place,
+                placeFull = savedPlace?.fullDisplay ?: item.placeFull,
             )
         }
         result.addAll(recordings)
-        return result
+        val overrides = TrackNameStore.snapshot(context)
+        return result.map { item ->
+            val custom = overrides[item.id]
+            if (custom != null) item.copy(name = custom) else item
+        }
     }
 
-    fun readBytes(context: Context, item: TrackItem): ByteArray =
-        if (item.file != null && item.file.isFile) item.file.readBytes() else builtinBytes(context)
+    fun readBytes(context: Context, item: TrackItem): ByteArray {
+        val raw = if (item.file != null && item.file.isFile) item.file.readBytes() else builtinBytes(context)
+        val custom = TrackNameStore.get(context, item.id) ?: return raw
+        val text = raw.toString(Charsets.UTF_8)
+        val patched = setGpxTrackName(text, custom)
+        return if (patched == text) raw else patched.toByteArray(Charsets.UTF_8)
+    }
+
+    /** Сегменты трека для отрисовки на карте (разрывы пауз не соединяются). */
+    fun readSegments(context: Context, item: TrackItem): List<List<GeoPoint>> {
+        val bytes = readBytes(context, item)
+        val text = bytes.toString(Charsets.UTF_8)
+        val parsed = parseGpxSegments(text)
+        if (parsed.isNotEmpty()) return parsed
+        val flat = runCatching { importGpx(text).pointsLatLon }.getOrNull() ?: return emptyList()
+        val points = ArrayList<GeoPoint>(flat.size / 2)
+        var i = 0
+        while (i + 1 < flat.size) {
+            points.add(GeoPoint(flat[i], flat[i + 1]))
+            i += 2
+        }
+        return if (points.isEmpty()) emptyList() else listOf(points)
+    }
 
     fun exportName(item: TrackItem): String =
         if (item.file != null) item.file.name else BUILTIN_EXPORT_NAME
@@ -201,6 +295,11 @@ object TrackLibrary {
     fun delete(context: Context, item: TrackItem) {
         if (item.kind == KIND_BUILTIN) return
         item.file?.delete()
+        TrackNameStore.remove(context, item.id)
+        if (item.kind == KIND_RECORDING) PlaceDirectory.forgetRecording(context, item.file?.name)
         if (activeTrackId(context) == item.id) setActive(context, BUILTIN_ID)
     }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

@@ -10,7 +10,6 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -239,24 +238,39 @@ fun xmlUnescape(value: String): String = value
     .replace("&apos;", "'")
     .replace("&amp;", "&")
 
-/** GPX 1.1 с одним треком и сегментом; время в UTC. */
-fun formatGpx(name: String, points: List<RecordedPoint>): String {
-    require(points.isNotEmpty()) { "нет записанных точек" }
+/**
+ * GPX 1.1 с одним треком; каждый непустой сегмент пишется отдельным `<trkseg>`.
+ * Разрыв сегмента (например, пауза записи) исключён из длины/набора и не соединяется линией.
+ */
+fun formatGpxSegments(name: String, segments: List<List<RecordedPoint>>): String {
+    val nonEmpty = segments.filter { it.isNotEmpty() }
+    require(nonEmpty.isNotEmpty()) { "нет записанных точек" }
     val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
-    val sb = StringBuilder(points.size * 90 + 256)
+    val totalPoints = nonEmpty.sumOf { it.size }
+    val sb = StringBuilder(totalPoints * 90 + nonEmpty.size * 32 + 256)
     sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
     sb.append("<gpx version=\"1.1\" creator=\"Ultralight Maps\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
-    sb.append("<trk><name>").append(xmlEscape(name)).append("</name><trkseg>\n")
-    for (p in points) {
-        sb.append("<trkpt lat=\"").append(String.format(Locale.US, "%.6f", p.lat))
-            .append("\" lon=\"").append(String.format(Locale.US, "%.6f", p.lon)).append("\">")
-        p.eleM?.let { sb.append("<ele>").append(String.format(Locale.US, "%.1f", it)).append("</ele>") }
-        sb.append("<time>").append(iso.format(Date(p.timeUnixMs))).append("</time></trkpt>\n")
+    sb.append("<trk><name>").append(xmlEscape(name)).append("</name>\n")
+    for (segment in nonEmpty) {
+        sb.append("<trkseg>\n")
+        for (p in segment) {
+            sb.append("<trkpt lat=\"").append(String.format(Locale.US, "%.6f", p.lat))
+                .append("\" lon=\"").append(String.format(Locale.US, "%.6f", p.lon)).append("\">")
+            p.eleM?.let { sb.append("<ele>").append(String.format(Locale.US, "%.1f", it)).append("</ele>") }
+            sb.append("<time>").append(iso.format(Date(p.timeUnixMs))).append("</time></trkpt>\n")
+        }
+        sb.append("</trkseg>\n")
     }
-    sb.append("</trkseg></trk></gpx>\n")
+    sb.append("</trk></gpx>\n")
     return sb.toString()
+}
+
+/** GPX 1.1 с одним треком и одним сегментом; время в UTC. */
+fun formatGpx(name: String, points: List<RecordedPoint>): String {
+    require(points.isNotEmpty()) { "нет записанных точек" }
+    return formatGpxSegments(name, listOf(points))
 }
 
 /** Имя записи по времени старта: «Запись 28.12.2026 18:40». */
@@ -266,7 +280,7 @@ fun recordingDisplayName(startedAtMs: Long): String =
 /** Форматирование расстояния (метры/километры). */
 fun fmtDistance(meters: Double): String =
     if (meters >= 1000.0) String.format(Locale.US, "%.1f км", meters / 1000.0)
-    else String.format(Locale.US, "%.0f м", meters.roundToInt())
+    else String.format(Locale.US, "%.0f м", meters)
 
 fun fmtKm(meters: Double): String = String.format(Locale.US, "%.1f км", meters / 1000.0)
 

@@ -39,7 +39,10 @@ import kotlin.math.roundToInt
  */
 data class RecordingState(
     val active: Boolean = false,
+    val paused: Boolean = false,
     val points: List<RecordedPoint> = emptyList(),
+    /** Сегменты записи: новая пауза начинает новый сегмент, разрыв исключается из трека. */
+    val segments: List<List<RecordedPoint>> = emptyList(),
     val current: GeoPoint? = null,
     val accuracyM: Float? = null,
     val altitudeM: Double? = null,
@@ -83,6 +86,8 @@ class RecordingService : Service(), LocationListener {
         private const val NOTIF_ID = 1001
         private const val ACTION_START = "dev.ultralightmaps.app.action.START_RECORDING"
         private const val ACTION_STOP = "dev.ultralightmaps.app.action.STOP_RECORDING"
+        private const val ACTION_PAUSE = "dev.ultralightmaps.app.action.PAUSE_RECORDING"
+        private const val ACTION_RESUME = "dev.ultralightmaps.app.action.RESUME_RECORDING"
 
         fun start(context: Context) {
             val intent = Intent(context, RecordingService::class.java).setAction(ACTION_START)
@@ -90,11 +95,23 @@ class RecordingService : Service(), LocationListener {
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, RecordingService::class.java).setAction(ACTION_STOP)
+            sendAction(context, ACTION_STOP, "остановки записи")
+        }
+
+        fun pause(context: Context) {
+            sendAction(context, ACTION_PAUSE, "паузы записи")
+        }
+
+        fun resume(context: Context) {
+            sendAction(context, ACTION_RESUME, "возобновления записи")
+        }
+
+        private fun sendAction(context: Context, action: String, label: String) {
+            val intent = Intent(context, RecordingService::class.java).setAction(action)
             try {
                 context.startService(intent)
             } catch (t: Throwable) {
-                Log.w(TAG, "Не удалось отправить команду остановки записи: $t")
+                Log.w(TAG, "Не удалось отправить команду $label: $t")
             }
         }
     }
@@ -104,7 +121,9 @@ class RecordingService : Service(), LocationListener {
     private var wakeLock: PowerManager.WakeLock? = null
     private val filter = AdaptiveTrackFilter()
     private val points = ArrayList<RecordedPoint>()
+    private val segments = ArrayList<MutableList<RecordedPoint>>()
     private var active = false
+    private var paused = false
     private var startedAtMs = 0L
     private var requestIntervalMs = 1000L
     private var requestDistanceM = 0f
@@ -114,7 +133,7 @@ class RecordingService : Service(), LocationListener {
 
     private val providerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (!active) return
+            if (!active || paused) return
             if (isGpsEnabled()) {
                 RecordingHub.update {
                     it.copy(gpsStatus = if (points.isEmpty()) "Поиск GPS-фикса…" else null)
@@ -148,6 +167,8 @@ class RecordingService : Service(), LocationListener {
         when (intent?.action) {
             ACTION_START -> startRecording()
             ACTION_STOP -> stopAndSave()
+            ACTION_PAUSE -> pauseRecording()
+            ACTION_RESUME -> resumeRecording()
             else -> if (!active) stopSelf()
         }
         return START_NOT_STICKY
@@ -175,6 +196,7 @@ class RecordingService : Service(), LocationListener {
     private fun buildNotification(): Notification {
         val state = RecordingHub.state.value
         val text = when {
+            paused -> "Пауза · точек: ${points.size} (участок не пишется)"
             state.gpsStatus != null -> state.gpsStatus
             points.isNotEmpty() -> {
                 val acc = state.accuracyM?.let { " · ${it.roundToInt()} м" } ?: ""
@@ -188,6 +210,12 @@ class RecordingService : Service(), LocationListener {
             Intent(this, RecordingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val pauseResumeIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, RecordingService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val openIntent = PendingIntent.getActivity(
             this,
             0,
@@ -198,7 +226,7 @@ class RecordingService : Service(), LocationListener {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("Запись трека")
+            .setContentTitle(if (paused) "Запись трека (пауза)" else "Запись трека")
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)
@@ -206,6 +234,7 @@ class RecordingService : Service(), LocationListener {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(0, if (paused) "Продолжить" else "Пауза", pauseResumeIntent)
             .addAction(0, "Стоп", stopIntent)
             .build()
     }
@@ -247,7 +276,9 @@ class RecordingService : Service(), LocationListener {
         }
         filter.reset()
         points.clear()
+        segments.clear()
         active = true
+        paused = false
         startedAtMs = System.currentTimeMillis()
         requestIntervalMs = 1000L
         requestDistanceM = 0f
@@ -256,6 +287,7 @@ class RecordingService : Service(), LocationListener {
         RecordingHub.update {
             RecordingState(
                 active = true,
+                paused = false,
                 startedAtMs = startedAtMs,
                 gpsStatus = if (isGpsEnabled()) "Поиск GPS-фикса…" else "GPS выключен — включите геолокацию",
             )
@@ -287,7 +319,7 @@ class RecordingService : Service(), LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun requestLocationUpdates(restart: Boolean) {
-        if (!active || !isGpsEnabled()) return
+        if (!active || paused || !isGpsEnabled()) return
         if (restart) runCatching { locationManager.removeUpdates(this) }
         try {
             locationManager.requestLocationUpdates(
@@ -307,7 +339,7 @@ class RecordingService : Service(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
-        if (!active) return
+        if (!active || paused) return
         val now = System.currentTimeMillis()
         val timeMs = if (location.time > 0L && abs(now - location.time) < 30L * 24 * 3600 * 1000L) {
             location.time
@@ -339,17 +371,20 @@ class RecordingService : Service(), LocationListener {
             RecordingHub.update { it.copy(accuracyM = sample.accuracyM) }
         }
         if (decision.accepted) {
-            points.add(
-                RecordedPoint(
-                    lat = sample.lat,
-                    lon = sample.lon,
-                    eleM = sample.altitudeM,
-                    timeUnixMs = sample.timeUnixMs,
-                )
+            val point = RecordedPoint(
+                lat = sample.lat,
+                lon = sample.lon,
+                eleM = sample.altitudeM,
+                timeUnixMs = sample.timeUnixMs,
             )
+            points.add(point)
+            if (segments.isEmpty()) segments.add(ArrayList())
+            segments.last().add(point)
+            val segmentSnapshot = segments.map { it.toList() }
             RecordingHub.update {
                 it.copy(
                     points = points.toList(),
+                    segments = segmentSnapshot,
                     current = GeoPoint(sample.lat, sample.lon),
                     accuracyM = sample.accuracyM,
                     altitudeM = sample.altitudeM,
@@ -384,7 +419,7 @@ class RecordingService : Service(), LocationListener {
     override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
 
     override fun onProviderEnabled(provider: String) {
-        if (provider == LocationManager.GPS_PROVIDER && active) {
+        if (provider == LocationManager.GPS_PROVIDER && active && !paused) {
             RecordingHub.update { it.copy(gpsStatus = if (points.isEmpty()) "Поиск GPS-фикса…" else null) }
             requestLocationUpdates(restart = true)
         }
@@ -396,14 +431,60 @@ class RecordingService : Service(), LocationListener {
         }
     }
 
+    /** Пауза: GPS-обновления снимаются, точки не пишутся; участок не попадёт в трек. */
+    private fun pauseRecording() {
+        if (!active || paused) return
+        paused = true
+        runCatching { locationManager.removeUpdates(this) }
+        releaseWakeLock()
+        RecordingHub.update {
+            it.copy(
+                paused = true,
+                gpsStatus = null,
+                segments = segments.map { seg -> seg.toList() },
+            )
+        }
+        notifyIfNeeded(force = true)
+        Log.i(TAG, "Запись поставлена на паузу: точек ${points.size}, сегментов ${segments.size}")
+    }
+
+    /** Продолжение после паузы: следующие точки начинают новый сегмент `<trkseg>`. */
+    @SuppressLint("MissingPermission")
+    private fun resumeRecording() {
+        if (!active || !paused) return
+        paused = false
+        filter.reset()
+        // Новый сегмент начнётся с первой принятой после паузы точки.
+        if (segments.isNotEmpty() && segments.last().isNotEmpty()) {
+            segments.add(ArrayList())
+        }
+        RecordingHub.update {
+            it.copy(
+                paused = false,
+                gpsStatus = if (isGpsEnabled()) "Поиск GPS-фикса…" else "GPS выключен — включите геолокацию",
+                segments = segments.filter { seg -> seg.isNotEmpty() }.map { seg -> seg.toList() },
+            )
+        }
+        requestIntervalMs = 1000L
+        requestDistanceM = 0f
+        acquireWakeLock()
+        if (isGpsEnabled()) requestLocationUpdates(restart = true)
+        notifyIfNeeded(force = true)
+        Log.i(TAG, "Запись продолжена: точек ${points.size}, сегментов ${segments.size}")
+    }
+
     private fun stopAndSave() {
         if (!active) {
             stopSelf()
             return
         }
         active = false
+        paused = false
         runCatching { locationManager.removeUpdates(this) }
         val pts = points.toList()
+        val segs = segments.filter { it.isNotEmpty() }.map { it.toList() }.ifEmpty {
+            if (pts.isEmpty()) emptyList() else listOf(pts)
+        }
         val started = startedAtMs
         var savedName: String? = null
         var summary: String? = null
@@ -413,7 +494,7 @@ class RecordingService : Service(), LocationListener {
         } else {
             try {
                 val name = recordingDisplayName(if (started > 0) started else pts.first().timeUnixMs)
-                val file = RecordingStore.saveGpx(this, name, pts)
+                val file = RecordingStore.saveGpxSegments(this, name, segs)
                 savedName = file.name
                 summary = "Трек сохранён: ${file.name} (${pts.size} точек)"
             } catch (t: Throwable) {
@@ -421,11 +502,13 @@ class RecordingService : Service(), LocationListener {
                 error = "Не удалось сохранить GPX: ${t.message ?: t.javaClass.simpleName}"
             }
         }
-        Log.i(TAG, "Запись остановлена: точек ${pts.size}, $summary ${error ?: ""}")
+        Log.i(TAG, "Запись остановлена: точек ${pts.size}, сегментов ${segs.size}, $summary ${error ?: ""}")
         RecordingHub.update {
             it.copy(
                 active = false,
+                paused = false,
                 points = pts,
+                segments = segs,
                 gpsStatus = null,
                 savedFileName = savedName,
                 summary = summary,
@@ -475,21 +558,25 @@ object RecordingStore {
 
     fun recordingsDir(context: Context): File = File(context.filesDir, "tracks/recordings")
 
-    fun saveGpx(context: Context, name: String, points: List<RecordedPoint>): File {
-        require(points.isNotEmpty()) { "нет записанных точек" }
+    fun saveGpx(context: Context, name: String, points: List<RecordedPoint>): File =
+        saveGpxSegments(context, name, listOf(points))
+
+    fun saveGpxSegments(context: Context, name: String, segments: List<List<RecordedPoint>>): File {
+        val allPoints = segments.flatten()
+        require(allPoints.isNotEmpty()) { "нет записанных точек" }
         val dir = recordingsDir(context).apply { mkdirs() }
         val fmt = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
-        val base = "record-" + fmt.format(java.util.Date(points.first().timeUnixMs))
+        val base = "record-" + fmt.format(java.util.Date(allPoints.first().timeUnixMs))
         var file = File(dir, "$base.gpx")
         var n = 2
         while (file.exists()) {
             file = File(dir, "$base-$n.gpx")
             n++
         }
-        file.writeText(formatGpx(name, points))
-        Log.i(TAG, "Записан GPX: ${file.absolutePath} (${points.size} точек)")
+        file.writeText(formatGpxSegments(name, segments))
+        Log.i(TAG, "Записан GPX: ${file.absolutePath} (${allPoints.size} точек, ${segments.count { it.isNotEmpty() }} сегм.)")
         return file
     }
 
