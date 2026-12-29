@@ -18,6 +18,8 @@
   простое (0 кадров / 0% CPU), при свайпах 60 fps.
 - [`docs/rust-android.md`](docs/rust-android.md) — Rust-ядро на Android (UniFFI/JNA),
   GPX через Rust и извлечение офлайн-пака на устройстве (OkHttp, порции 16 КБ).
+- [`docs/release.md`](docs/release.md) — сборка, подпись release-APK (keystore вне
+  репозитория) и публикация релиза на GitHub через `gh`.
 - [`docs/dem.md`](docs/dem.md) — DEM: отмывка рельефа (Terrarium z9–12) и профиль высот
   трека (Rust `terrain-core` + Compose-график).
 - [`docs/photo-mode.md`](docs/photo-mode.md) — фоторежим: Солнце/Луна/планеты/Млечный

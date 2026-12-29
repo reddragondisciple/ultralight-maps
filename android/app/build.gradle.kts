@@ -1,6 +1,26 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Реальные ключи и пароли в репозитории не хранятся: файл ~/.android/ultralight-release.properties
+// (chmod 600) или переменные окружения ULTRALIGHT_RELEASE_*. Путь к файлу можно переопределить
+// через -Pultralight.releaseSigningProperties=/path/to/file.
+val releaseSigningPropsFile: File = providers.gradleProperty("ultralight.releaseSigningProperties")
+    .map { File(it) }
+    .orElse(File(System.getProperty("user.home"), ".android/ultralight-release.properties"))
+    .get()
+val releaseSigningProps = Properties().apply {
+    if (releaseSigningPropsFile.isFile) {
+        releaseSigningPropsFile.inputStream().use { load(it) }
+    }
+}
+val releaseSigningValue: (String, String) -> String? = { name, env ->
+    releaseSigningProps.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() }
 }
 
 android {
@@ -15,9 +35,27 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        val storeFileValue = releaseSigningValue("storeFile", "ULTRALIGHT_RELEASE_STORE_FILE")
+        val storePasswordValue = releaseSigningValue("storePassword", "ULTRALIGHT_RELEASE_STORE_PASSWORD")
+        val keyAliasValue = releaseSigningValue("keyAlias", "ULTRALIGHT_RELEASE_KEY_ALIAS")
+        val keyPasswordValue = releaseSigningValue("keyPassword", "ULTRALIGHT_RELEASE_KEY_PASSWORD")
+        if (storeFileValue != null && storePasswordValue != null &&
+            keyAliasValue != null && keyPasswordValue != null
+        ) {
+            create("release") {
+                storeFile = File(storeFileValue)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
